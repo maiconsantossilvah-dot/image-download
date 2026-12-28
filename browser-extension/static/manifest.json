@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Captura na aba",
+  "description": "Baixa as imagens da galeria aberta no Hentai da Tia em um ZIP.",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "Captura na aba",
+    "default_popup": "popup.html"
+  }
+}

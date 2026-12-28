@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Captura na aba</title>
+  <style>
+    body { width: 260px; margin: 0; padding: 16px; font: 14px/1.5 system-ui, sans-serif; background: #0b1412; color: #f2faf5; }
+    p { margin: 0 0 12px; }
+    button { width: 100%; padding: 9px; border: 0; border-radius: 8px; background: #b8f463; color: #101c0b; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+  </style>
+  <script src="popup.js" type="module"></script>
+</head>
+<body>
+  <p id="status" role="status">Verificando a aba atual…</p>
+  <button id="collect" type="button" disabled>Baixar galeria em ZIP</button>
+</body>
+</html>
