@@ -86,6 +86,10 @@ async function scan(request, env) {
   const { response, finalUrl } = await safeFetch(initial, {
     headers: { accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.7" },
   });
+  if (/^(?:www\.)?hentaidatia\.com$/i.test(finalUrl.hostname) && /^\/entrar\/?$/.test(finalUrl.pathname)) {
+    await response.body?.cancel();
+    return json({ error: "O Hentai da Tia exige login para acessar esta página. O Captura só analisa páginas públicas." }, 403);
+  }
   if (!response.ok) throw new Error(`O site respondeu com o erro ${response.status}.`);
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("html") && !contentType.includes("xml") && !contentType.includes("text")) {

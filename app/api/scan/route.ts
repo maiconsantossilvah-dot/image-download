@@ -313,6 +313,13 @@ export async function POST(request: Request) {
     if (threeHentaiId) return Response.json(await scan3HentaiGallery(threeHentaiId, initial), { headers: { "cache-control": "no-store" } });
     if (isRule34Listing(initial)) return Response.json(await scanRule34Listing(initial), { headers: { "cache-control": "no-store" } });
     const { response, finalUrl } = await safeFetch(initial, { headers: { accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.7" } });
+    if (/^(?:www\.)?hentaidatia\.com$/i.test(finalUrl.hostname) && /^\/entrar\/?$/.test(finalUrl.pathname)) {
+      await response.body?.cancel();
+      return Response.json({ error: "O Hentai da Tia exige login para acessar esta página. O Captura só analisa páginas públicas." }, {
+        status: 403,
+        headers: { "cache-control": "no-store" },
+      });
+    }
     if (!response.ok) throw new Error(`O site respondeu com o erro ${response.status}.`);
     const contentType = response.headers.get("content-type") || "";
     if (!contentType.includes("html") && !contentType.includes("xml") && !contentType.includes("text")) throw new Error("O endereço não parece ser uma página HTML.");

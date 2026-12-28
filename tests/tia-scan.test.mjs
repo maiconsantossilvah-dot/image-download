@@ -2,6 +2,31 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import worker from "../worker/worker.js";
 
+test("Hentai da Tia reports when an article redirects to sign-in", async (context) => {
+  const article = "https://hentaidatia.com/o-dia-da-casada-ryousai-chan/";
+  const signIn = "https://hentaidatia.com/entrar/";
+  const fetchMock = context.mock.method(globalThis, "fetch", async (url) => {
+    if (String(url) === article) return Response.redirect(signIn, 302);
+    assert.equal(String(url), signIn);
+    return new Response(`
+      <title>Entrar - Hentai da Tia</title>
+      <img src="/logo.webp" alt="Hentai da Tia">
+      <form><input type="password"></form>`, { headers: { "content-type": "text/html" } });
+  });
+
+  const response = await worker.fetch(new Request("https://local.test/api/scan", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: article }),
+  }), {});
+
+  assert.equal(fetchMock.mock.callCount(), 2);
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), {
+    error: "O Hentai da Tia exige login para acessar esta página. O Captura só analisa páginas públicas.",
+  });
+});
+
 test("Hentai da Tia returns ordered full resolution gallery pages only", async () => {
   const originalFetch = globalThis.fetch;
   const article = "https://hentaidatia.com/uma-outra-obra/";
