@@ -1,4 +1,5 @@
 import { assertPublicUrl, formatFromUrl, normalizePageUrl, safeFetch } from "@/lib/web-security";
+import { extractWordPressGalleryImages } from "@/lib/wordpress-gallery.js";
 
 export const runtime = "edge";
 
@@ -325,7 +326,8 @@ export async function POST(request: Request) {
     if (!contentType.includes("html") && !contentType.includes("xml") && !contentType.includes("text")) throw new Error("O endereço não parece ser uma página HTML.");
     const html = await readHtml(response);
     const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() || finalUrl.hostname;
-    const postGalleryImages = extractPostFotosGallery(html, finalUrl);
+    const postGalleryImages = extractWordPressGalleryImages(html, finalUrl, { attributes, bestSrcset, formatFromUrl }) ||
+      extractPostFotosGallery(html, finalUrl);
     if (postGalleryImages) return Response.json({ pageTitle: htmlDecode(title).slice(0, 180), pageUrl: finalUrl.href, images: postGalleryImages, notice: postGalleryImages.length >= 600 ? "A galeria contém muitas imagens; mostramos as primeiras 600." : undefined }, { headers: { "cache-control": "no-store" } });
     const extracted = extractImages(html, finalUrl);
     const images = extracted.map((image, index) => ({ ...image, id: `img-${index}-${simpleHash(image.url)}`, format: formatFromUrl(image.url) }));

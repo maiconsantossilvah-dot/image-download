@@ -44,7 +44,7 @@ export async function safeFetch(initial: URL, init: RequestInit = {}) {
         redirect: "manual",
         signal: controller.signal,
         headers: {
-          "user-agent": "CapturaImageScanner/1.0 (+https://chatgpt.com)",
+          "user-agent": "CapturaImageScanner/1.0 (+https://github.com/maiconsantossilvah-dot)",
           accept: "text/html,application/xhtml+xml,image/avif,image/webp,image/*,*/*;q=0.8",
           ...(init.headers || {}),
         },
