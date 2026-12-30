@@ -125,7 +125,8 @@ async function scan(request, env) {
 
 function extractPostFotosGallery(html, base) {
   const site = /^(?:www\.)?mundohentaioficial\.com$/i.test(base.hostname) ? "mundo-hentai"
-    : /^(?:www\.)?hentaidatia\.com$/i.test(base.hostname) ? "hentai-da-tia" : null;
+    : /^(?:www\.)?hentaidatia\.com$/i.test(base.hostname) ? "hentai-da-tia"
+    : /^(?:www\.)?hentaibl\.com$/i.test(base.hostname) ? "wp-gallery" : null;
   if (!site) return null;
   const gallery = html.match(/<ul\b[^>]*class\s*=\s*["'][^"']*\bpost-fotos\b[^"']*["'][^>]*>([\s\S]*?)<\/ul>/i)?.[1];
   if (!gallery) return null;

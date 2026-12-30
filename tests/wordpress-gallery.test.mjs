@@ -6,8 +6,8 @@ const site = "https://yaoidj.com";
 const uploads = "/wp-content/uploads/2026/12/";
 const cdn = `https://yaoimangaonline.com${uploads}`;
 
-async function scan(context, path, html) {
-  const url = site + path;
+async function scan(context, path, html, origin = site) {
+  const url = origin + path;
   context.mock.method(globalThis, "fetch", async (requested) => {
     assert.equal(String(requested), url);
     return new Response(html, { headers: { "content-type": "text/html" } });
@@ -30,6 +30,35 @@ test("WordPress index returns its work covers", async (context) => {
   assert.deepEqual(images.map(({ alt, source, url }) => [alt, source, url]), [
     ["Primeira obra", "capa da obra", `${site}${uploads}cover.jpg`],
     ["Capa 2", "capa da obra", `${site}${uploads}large.jpg`],
+  ]);
+});
+
+test("WordPress index excludes covers linking to external promotions", async (context) => {
+  const origin = "https://hentaibl.com";
+  const images = await scan(context, "/", `
+    <a href="https://ads.example/"><img class="attachment-post-thumbnail" src="${uploads}promotion.jpg"></a>
+    <a href="/obra/"><img class="attachment-post-thumbnail wp-post-image" src="${uploads}cover.jpg"></a>
+    <img src="${uploads}logo.png">
+  `, origin);
+  assert.deepEqual(images.map(({ source, url }) => [source, url]), [
+    ["capa da obra", `${origin}${uploads}cover.jpg`],
+  ]);
+});
+
+test("WordPress gallery returns the numbered pages for the supported site", async (context) => {
+  const origin = "https://hentaibl.com";
+  const images = await scan(context, "/obra/", `
+    <img class="attachment-full" src="${uploads}cover.jpg">
+    <ul class="post-fotos">
+      <li><a href="/galeria?id=25&amp;img=2"><img src="${uploads}second.webp"></a></li>
+      <li><a href="/galeria?id=25&amp;img=1"><img src="${uploads}first.webp"></a></li>
+      <li><a href="/galeria?id=26&amp;img=3"><img src="${uploads}other.webp"></a></li>
+    </ul>
+    <img class="attachment-post-thumbnail" src="${uploads}recommendation.jpg">
+  `, origin);
+  assert.deepEqual(images.map(({ alt, url }) => [alt, url]), [
+    ["Página 1", `${origin}${uploads}first.webp`],
+    ["Página 2", `${origin}${uploads}second.webp`],
   ]);
 });
 
