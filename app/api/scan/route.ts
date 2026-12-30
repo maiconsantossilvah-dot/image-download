@@ -1,5 +1,6 @@
 import { assertPublicUrl, formatFromUrl, normalizePageUrl, safeFetch } from "@/lib/web-security";
 import { extractWordPressGalleryImages } from "@/lib/wordpress-gallery.js";
+import { xMediaProfile, X_MEDIA_EXTENSION_MESSAGE } from "@/lib/x-media.js";
 
 export const runtime = "edge";
 
@@ -308,6 +309,7 @@ export async function POST(request: Request) {
     const body = await request.json() as { url?: unknown };
     if (typeof body.url !== "string") return Response.json({ error: "Informe uma URL válida." }, { status: 400 });
     const initial = normalizePageUrl(body.url);
+    if (xMediaProfile(initial)) return Response.json({ error: X_MEDIA_EXTENSION_MESSAGE }, { status: 422, headers: { "cache-control": "no-store" } });
     const galleryId = nhentaiGalleryId(initial);
     if (galleryId) return Response.json(await scanNhentaiGallery(galleryId, initial), { headers: { "cache-control": "no-store" } });
     const threeHentaiId = threeHentaiGalleryId(initial);

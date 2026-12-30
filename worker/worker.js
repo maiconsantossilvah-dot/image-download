@@ -1,4 +1,5 @@
 import { extractWordPressGalleryImages } from "../lib/wordpress-gallery.js";
+import { xMediaProfile, X_MEDIA_EXTENSION_MESSAGE } from "../lib/x-media.js";
 
 const BLOCKED_HOSTS = new Set(["localhost", "localhost.localdomain", "metadata.google.internal"]);
 const IMAGE_TYPES = {
@@ -80,6 +81,7 @@ async function scan(request, env) {
   const body = await request.json();
   if (typeof body.url !== "string") return json({ error: "Informe uma URL válida." }, 400);
   const initial = normalizePageUrl(body.url);
+  if (xMediaProfile(initial)) return json({ error: X_MEDIA_EXTENSION_MESSAGE }, 422);
   const galleryId = nhentaiGalleryId(initial);
   if (galleryId) return json(await scanNhentaiGallery(galleryId, initial));
   const threeHentaiId = threeHentaiGalleryId(initial);

@@ -1,4 +1,6 @@
 import { fetchImagesZipPart, fetchImageWithRetry, uniqueZipItemNames } from "../lib/zip-batches.js";
+import { xMediaProfile } from "../lib/x-media.js";
+import { scanXPhotos, zipXPhotos } from "./x-photos.js";
 
 function galleryImageUrl(image, page) {
   const resolve = (value) => {
@@ -55,9 +57,20 @@ function galleryImages(page) {
   return [];
 }
 
+function saveZip(zip, name) {
+  const anchor = document.createElement("a");
+  const zipUrl = URL.createObjectURL(zip);
+  anchor.href = zipUrl;
+  anchor.download = name;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(zipUrl), 60_000);
+}
+
 async function downloadGallery() {
   const page = new URL(location.href);
-  if (page.protocol !== "https:" || !/^(?:www\.)?hentaidatia\.com$/.test(page.hostname)) return;
+  const profile = xMediaProfile(page);
+  const isTiaGallery = page.protocol === "https:" && /^(?:www\.)?hentaidatia\.com$/.test(page.hostname);
+  if (!profile && !isTiaGallery) return;
   const panelId = "captura-aba-download";
   const existing = document.getElementById(panelId);
   if (existing?.dataset.busy === "true") return;
@@ -88,6 +101,21 @@ async function downloadGallery() {
   document.body.append(host);
 
   try {
+    if (profile) {
+      const finish = document.createElement("button");
+      finish.type = "button";
+      finish.textContent = "Parar a busca";
+      Object.assign(finish.style, { marginTop: "8px", cursor: "pointer" });
+      panel.insertBefore(finish, close);
+      const photos = await scanXPhotos(page, profile, status, finish).finally(() => finish.remove());
+      const { zip, downloaded } = await zipXPhotos(photos, status);
+      saveZip(zip, `${profile}-fotos.zip`);
+      const failed = photos.length - downloaded;
+      status.textContent = `Captura · Download iniciado. Fotos no ZIP: ${downloaded}.` +
+        (failed ? ` Fotos indisponíveis: ${failed}.` : "");
+      return;
+    }
+
     const siteDownload = [...document.querySelectorAll('a[href*="hdmd_download="]')].find((link) =>
       link.origin === page.origin && link.pathname === page.pathname &&
       new URLSearchParams(link.search).get("hdmd_download") === "1");
@@ -111,12 +139,7 @@ async function downloadGallery() {
     });
 
     const slug = page.pathname.split("/").filter(Boolean).at(-1)?.replace(/[^a-z0-9_-]/gi, "-") || "galeria";
-    const anchor = document.createElement("a");
-    const zipUrl = URL.createObjectURL(zip);
-    anchor.href = zipUrl;
-    anchor.download = `${slug}.zip`;
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(zipUrl), 60_000);
+    saveZip(zip, `${slug}.zip`);
     status.textContent = `Captura · Download iniciado. O ZIP contém ${items.length} imagens.`;
   } catch (error) {
     status.textContent = `Captura · ${error instanceof Error ? error.message : "Não foi possível baixar a galeria."}`;
