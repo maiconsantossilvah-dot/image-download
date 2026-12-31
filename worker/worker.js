@@ -1,4 +1,5 @@
 import { extractWordPressGalleryImages } from "../lib/wordpress-gallery.js";
+import { extractNumberedGalleryImages } from "../lib/numbered-gallery.js";
 import { xMediaProfile, X_MEDIA_EXTENSION_MESSAGE } from "../lib/x-media.js";
 
 const BLOCKED_HOSTS = new Set(["localhost", "localhost.localdomain", "metadata.google.internal"]);
@@ -101,7 +102,8 @@ async function scan(request, env) {
   }
   const html = await readHtml(response);
   const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() || finalUrl.hostname;
-  const postGalleryImages = extractWordPressGalleryImages(html, finalUrl, { attributes, bestSrcset, formatFromUrl }) ||
+  const postGalleryImages = extractNumberedGalleryImages(html, finalUrl, attributes) ||
+    extractWordPressGalleryImages(html, finalUrl, { attributes, bestSrcset, formatFromUrl }) ||
     extractPostFotosGallery(html, finalUrl);
   if (postGalleryImages) return json({
     pageTitle: htmlDecode(title).slice(0, 180),
